@@ -24,6 +24,7 @@
 <script>
 /* 先決定淺色／深色，避免頁面閃一下；html.js 代表有 JS（入場動畫才會啟用） */
 (function(){var d=document.documentElement;d.classList.add('js');var t=null;try{t=localStorage.getItem('gl-theme')}catch(e){}
+if(t!=='light'&&t!=='dark'){var m=/^GLTHEME=(light|dark);/.exec(window.name||'');t=m?m[1]:null}
 if(t!=='light'&&t!=='dark'){t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'}
 d.setAttribute('data-theme',t)})();
 </script>

@@ -136,7 +136,7 @@ import { sniffImage, validateSettings, validateContent } from '../src/content-va
 import { validateArticle } from '../src/articles-api.js';
 import { unstable_dev } from 'wrangler';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, cpSync, rmSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, cpSync, rmSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -192,22 +192,51 @@ for (const k of ['HTTPS_PROXY', 'HTTP_PROXY', 'https_proxy', 'http_proxy']) dele
 execFileSync('npx', ['wrangler', 'd1', 'migrations', 'apply', 'DB', '--local', '--persist-to', dirAdmin],
   { cwd: ROOT, stdio: 'pipe', env: cleanEnv });
 cpSync(dirAdmin, dirViewer, { recursive: true });
+const dirNoR2 = join(tmp, 'nor2');
+cpSync(dirAdmin, dirNoR2, { recursive: true });
 
-async function start(persistTo, vars) {
+// 讀 wrangler.jsonc（含註解），產生測試用設定：路徑改絕對路徑；withR2 為 true 時補上 R2 綁定
+function stripJsonc(text) {
+  let out = '', inStr = false, i = 0;
+  while (i < text.length) {
+    const c = text[i], n = text[i + 1];
+    if (inStr) { out += c; if (c === '\\') { out += n; i += 2; continue; } if (c === '"') inStr = false; i++; continue; }
+    if (c === '"') { inStr = true; out += c; i++; continue; }
+    if (c === '/' && n === '/') { while (i < text.length && text[i] !== '\n') i++; continue; }
+    if (c === '/' && n === '*') { i += 2; while (i < text.length && !(text[i] === '*' && text[i + 1] === '/')) i++; i += 2; continue; }
+    out += c; i++;
+  }
+  return out.replace(/,(\s*[}\]])/g, '$1');
+}
+let cfgSeq = 0;
+function testConfig(withR2) {
+  const cfg = JSON.parse(stripJsonc(readFileSync(join(ROOT, 'wrangler.jsonc'), 'utf8')));
+  cfg.main = join(ROOT, 'src/worker.js');
+  if (cfg.assets) cfg.assets.directory = join(ROOT, 'public');
+  for (const d of cfg.d1_databases || []) d.migrations_dir = join(ROOT, 'migrations');
+  if (withR2) cfg.r2_buckets = [{ binding: 'MEDIA', bucket_name: 'gammaland-media' }];
+  else delete cfg.r2_buckets;
+  const file = join(tmp, `wrangler-test-${cfgSeq++}.json`);
+  writeFileSync(file, JSON.stringify(cfg));
+  return file;
+}
+
+async function start(persistTo, vars, withR2 = true) {
   const w = await unstable_dev(join(ROOT, 'src/worker.js'), {
-    config: join(ROOT, 'wrangler.jsonc'), local: true, persist: true, persistTo, vars, logLevel: 'error',
+    config: testConfig(withR2), local: true, persist: true, persistTo, vars, logLevel: 'error',
     experimental: { disableExperimentalWarning: true, disableDevRegistry: true, testMode: true },
   });
   workers.push(w);
   return w;
 }
 const base = { ENVIRONMENT: 'dev', ADMIN_EMAILS: 'boss@test.tw', VIEWER_EMAILS: 'look@test.tw' };
-let A, V, N; // A=管理員、V=唯讀、N=未登入（正式環境設定、沒有資料表）
+let A, V, N, M; // A=管理員、V=唯讀、N=未登入（正式環境設定、沒有資料表）、M=管理員但沒有 R2 綁定
 try {
-  [A, V, N] = await Promise.all([
+  [A, V, N, M] = await Promise.all([
     start(dirAdmin, { ...base, DEV_ADMIN_EMAIL: 'boss@test.tw' }),
     start(dirViewer, { ...base, DEV_ADMIN_EMAIL: 'look@test.tw' }),
     start(dirEmpty, { ...base, ENVIRONMENT: 'production', DEV_ADMIN_EMAIL: '' }),
+    start(dirNoR2, { ...base, DEV_ADMIN_EMAIL: 'boss@test.tw' }, false),
   ]);
 
   const call = async (w, method, path, { body, headers = {}, form } = {}) => {
@@ -789,6 +818,20 @@ try {
     const actions = new Set(rows.map((r) => r.action));
     for (const a of ['create:articles', 'update:articles', 'delete:articles']) assert.ok(actions.has(a), a);
     assert.ok(rows.every((r) => r.actor_email === 'boss@test.tw'));
+  });
+  await t('沒有 R2：後台 me 回報 media=false；上傳回 503＋友善訊息；文字內容照常儲存；/media 回 404', async () => {
+    const me = await call(M, 'GET', '/api/admin/me');
+    assert.equal(me.data.media, false);
+    const meA = await call(A, 'GET', '/api/admin/me');
+    assert.equal(meA.data.media, true);
+    const up = await call(M, 'POST', '/api/admin/upload', { form: png() });
+    assert.equal(up.status, 503);
+    assert.match(up.data.error, /圖片儲存還沒啟用/);
+    const n = await call(M, 'POST', '/api/admin/content/news', { body: { title: '沒有R2也能存', summary: '文字內容', date: '2026-12-25', published: true } });
+    assert.equal(n.status, 200, JSON.stringify(n.data));
+    assert.equal((await call(M, 'GET', '/media/u/2026/12/aaaaaaaaaaaaaaaaaaaaaaaa.png')).status, 404);
+    const art = await call(M, 'POST', '/api/admin/articles', { body: { slug: 'no-r2-ok', title: '無封面文章', body: '# 標題', status: 'published' } });
+    assert.equal(art.status, 200, JSON.stringify(art.data));
   });
 } finally {
   for (const w of workers) { try { await w.stop(); } catch { /* ignore */ } }

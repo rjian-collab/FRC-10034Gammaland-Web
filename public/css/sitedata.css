@@ -14,4 +14,4 @@
 @media (max-width: 520px) { .gl-list, .gl-people { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 340px) { .gl-list, .gl-people { grid-template-columns: 1fr; } }
 /* 讓 hidden 屬性一定生效（.section、.card 等會設 display） */
-#pd-specs[hidden], #pd-links-card[hidden], #members[hidden], #schools[hidden] { display: none !important; }
+#pd-specs[hidden], #members[hidden], #schools[hidden] { display: none !important; }

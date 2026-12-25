@@ -2,7 +2,7 @@
 // 這個檔案「不放任何密鑰」。密鑰與名單請照 docs/BACKEND.md 放在 Cloudflare 後台或 .dev.vars。
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "gammaland",          // 暫用名稱，正式上線前可改
+  "name": "frc-10034gammaland-web",  // 要和 Cloudflare 上建立的專案名稱完全一致
   "main": "src/worker.js",
   "compatibility_date": "2026-12-01",
 
@@ -25,13 +25,15 @@
     }
   ],
 
-  // R2 圖片儲存（後台上傳的贊助商 Logo、活動照片）。
-  // 第一次使用前要先建立 bucket（只需做一次）：  npx wrangler r2 bucket create gammaland-media
-  // 沒建立就部署會失敗；本機 npm run dev 會自動用本機模擬的 R2，不需要建立。
+  // R2 圖片儲存（後台上傳的贊助商 Logo、活動照片、文章封面與插圖）。
+  // 【目前先關閉】R2 還沒啟用時，這段保持註解：網站與後台都能部署、能用，
+  //   只有「上傳圖片」會顯示「圖片儲存尚未啟用」，文字內容不受影響。
+  // 啟用 R2 之後：1) 建立 bucket：  npx wrangler r2 bucket create gammaland-media
+  //   2) 把下面三行前面的 // 拿掉  3) 執行 push-update.bat 重新部署，圖片功能就會自動接上。
   // 圖片網址是 /media/<key>，由 Worker 從 R2 讀出（見 src/content-api.js）。
-  "r2_buckets": [
-    { "binding": "MEDIA", "bucket_name": "gammaland-media" }
-  ],
+  // "r2_buckets": [
+  //   { "binding": "MEDIA", "bucket_name": "gammaland-media" }
+  // ],
 
   // 非密鑰的設定值。ENVIRONMENT 預設 production（本機用 .dev.vars 設成 dev）。
   // CF_ACCESS_TEAM_DOMAIN：Zero Trust 團隊網域（例如 myteam.cloudflareaccess.com）

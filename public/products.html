@@ -4,19 +4,19 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>產品｜FRC 10034 Gammaland</title>
-<meta name="description" content="Glacier King（冰川之王）：FRC 10034 Gammaland 2026 賽季機器人。查看模型、規格、技術亮點與 CAD／程式碼連結，之後也會陸續加入其他產品。">
+<meta name="description" content="Glacier King（冰川之王）：FRC 10034 Gammaland 2026 賽季機器人。查看規格、六大系統與 CAD／程式碼連結，之後也會陸續加入其他產品。">
 <link rel="canonical" href="https://gammaland.tw/products">
 <meta name="theme-color" content="#0c1d28">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="FRC 10034 Gammaland">
 <meta property="og:locale" content="zh_TW">
 <meta property="og:title" content="產品｜FRC 10034 Gammaland">
-<meta property="og:description" content="Glacier King（冰川之王）：FRC 10034 Gammaland 2026 賽季機器人。查看模型、規格、技術亮點與 CAD／程式碼連結，之後也會陸續加入其他產品。">
+<meta property="og:description" content="Glacier King（冰川之王）：FRC 10034 Gammaland 2026 賽季機器人。查看規格、六大系統與 CAD／程式碼連結，之後也會陸續加入其他產品。">
 <meta property="og:url" content="https://gammaland.tw/products">
 <meta property="og:image" content="https://gammaland.tw/logo.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="產品｜FRC 10034 Gammaland">
-<meta name="twitter:description" content="Glacier King（冰川之王）：FRC 10034 Gammaland 2026 賽季機器人。查看模型、規格、技術亮點與 CAD／程式碼連結，之後也會陸續加入其他產品。">
+<meta name="twitter:description" content="Glacier King（冰川之王）：FRC 10034 Gammaland 2026 賽季機器人。查看規格、六大系統與 CAD／程式碼連結，之後也會陸續加入其他產品。">
 <meta name="twitter:image" content="https://gammaland.tw/logo.jpg">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
@@ -24,6 +24,7 @@
 <script>
 /* 先決定淺色／深色，避免頁面閃一下；html.js 代表有 JS（入場動畫才會啟用） */
 (function(){var d=document.documentElement;d.classList.add('js');var t=null;try{t=localStorage.getItem('gl-theme')}catch(e){}
+if(t!=='light'&&t!=='dark'){var m=/^GLTHEME=(light|dark);/.exec(window.name||'');t=m?m[1]:null}
 if(t!=='light'&&t!=='dark'){t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'}
 d.setAttribute('data-theme',t)})();
 </script>
@@ -72,79 +73,86 @@ d.setAttribute('data-theme',t)})();
 </header>
 <div class="mobile-cta"><div class="bar"><a class="btn btn-primary btn-sm" href="sponsors.html">贊助夥伴</a><a class="btn btn-donate btn-sm" href="donate.html">捐款支持</a></div></div>
 <main id="main" tabindex="-1">
+<!-- 機器人剪影：頁面內共用一份，hero 與系統區都用 <use> 引用 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="pd-robot" viewBox="0 0 240 240">
+    <rect class="rb-frame" x="50" y="50" width="140" height="140" rx="16"/>
+    <rect class="rb-bumper" x="40" y="40" width="160" height="160" rx="22"/>
+    <g class="rb-wheel"><rect x="38" y="38" width="38" height="38" rx="9"/><path d="M57 46v22M49 57h16"/></g>
+    <g class="rb-wheel"><rect x="164" y="38" width="38" height="38" rx="9"/><path d="M183 46v22M175 57h16"/></g>
+    <g class="rb-wheel"><rect x="38" y="164" width="38" height="38" rx="9"/><path d="M57 172v22M49 183h16"/></g>
+    <g class="rb-wheel"><rect x="164" y="164" width="38" height="38" rx="9"/><path d="M183 172v22M175 183h16"/></g>
+    <rect class="rb-shoot" x="88" y="84" width="64" height="72" rx="12"/>
+    <circle class="rb-eye" cx="120" cy="110" r="9"/>
+    <path class="rb-beak" d="M110 126h20l-10 14z"/>
+  </symbol>
+</svg>
+
 <!-- 產品切換列：目前只有一項產品，之後在 data.js 的 robotSpecs.products 加項目就會自動長出分頁 -->
 <section class="pd-top wrap" aria-label="產品切換">
   <div class="pd-switch" id="pd-switch" role="tablist" aria-label="選擇產品"></div>
 </section>
 
-<!-- 模型舞台：data.js 的 robotSpecs.model 有值才載入 3D；沒有就顯示占位 -->
+<!-- 1. 開場：左邊文字，右邊機器人 -->
 <section class="pd-hero wrap" aria-labelledby="pd-title">
-  <div class="pd-stage glass" id="pd-stage">
+  <div class="pd-stage glass">
     <div class="pd-stage-bg" aria-hidden="true"></div>
-    <div class="pd-ph" id="pd-ph" role="img" aria-label="3D 模型占位示意圖：機器人底盤的俯視剪影">
-      <div class="pd-floor"><div class="pd-grid"></div></div>
-      <div class="pd-turn">
-        <svg class="pd-bot" viewBox="0 0 240 240" aria-hidden="true" focusable="false">
-          <rect class="b-frame" x="50" y="50" width="140" height="140" rx="16"/>
-          <rect class="b-bumper" x="40" y="40" width="160" height="160" rx="22"/>
-          <g class="b-wheel"><rect x="38" y="38" width="38" height="38" rx="9"/><path d="M57 46v22M49 57h16"/></g>
-          <g class="b-wheel"><rect x="164" y="38" width="38" height="38" rx="9"/><path d="M183 46v22M175 57h16"/></g>
-          <g class="b-wheel"><rect x="38" y="164" width="38" height="38" rx="9"/><path d="M57 172v22M49 183h16"/></g>
-          <g class="b-wheel"><rect x="164" y="164" width="38" height="38" rx="9"/><path d="M183 172v22M175 183h16"/></g>
-          <rect class="b-shoot" x="88" y="84" width="64" height="72" rx="12"/>
-          <circle class="b-eye" cx="120" cy="110" r="9"/>
-          <path class="b-beak" d="M110 126h20l-10 14z"/>
-        </svg>
-      </div>
-    </div>
     <div class="pd-copy">
       <span class="chip eyebrow" id="pd-eyebrow">2026 賽季產品</span>
       <h1 id="pd-title">Glacier King（冰川之王）</h1>
       <p class="lead" id="pd-tagline">把穩定、速度與精準，裝進一台 118 lbs 的鋼鐵企鵝。</p>
-      <p class="pd-model-note"><span class="todo" id="pd-model-note">【待提供】3D 模型</span></p>
-      <div class="pd-cta"><a class="btn btn-primary btn-lg" href="#pd-specs">看規格<svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a><a class="btn btn-secondary btn-lg" href="#pd-links">CAD 與程式碼</a></div>
+      <p id="pd-desc" class="pd-desc">載入中…</p>
+      <div class="pd-cta"><a class="btn btn-primary btn-lg" href="#pd-specs">看規格<svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a><a class="btn btn-secondary btn-lg" href="#pd-systems">看六大系統</a></div>
     </div>
-    <a class="pd-scroll" href="#pd-intro" aria-label="往下捲動看更多"><span aria-hidden="true"></span></a>
+    <div class="pd-visual" role="img" aria-label="機器人底盤的俯視剪影示意圖（照片之後補上）">
+      <div class="pd-floor"><div class="pd-grid"></div></div>
+      <div class="pd-turn"><svg class="pd-bot" viewBox="0 0 240 240" aria-hidden="true" focusable="false"><use href="#pd-robot"/></svg></div>
+    </div>
   </div>
 </section>
 
-<section class="section wrap" id="pd-intro" aria-labelledby="pd-intro-title">
-  <div class="section-head reveal"><h2 id="pd-intro-title">產品簡介</h2><p id="pd-desc">載入中…</p></div>
-</section>
-
-<!-- 捲動式規格：左邊黏住顯示目前章節的大字，右邊是章節卡片 -->
-<section class="section wrap pd-chapters" id="pd-specs" aria-labelledby="pd-specs-title">
-  <div class="section-head reveal"><h2 id="pd-specs-title">規格</h2><p>往下捲動，依序看每個項目。</p></div>
-  <div class="pd-split">
-    <div class="pd-sticky glass" aria-hidden="true"><div class="pd-sticky-in">
-      <span class="pd-idx" id="pd-idx">01 / 06</span>
-      <div class="pd-big" id="pd-big">—</div>
-      <div class="pd-sub" id="pd-sub"></div>
-      <div class="pd-dots" id="pd-dots"></div>
-    </div></div>
-    <ol class="pd-list" id="pd-list"><li class="pd-ch"><div class="glass card"><p>載入中…</p></div></li></ol>
-  </div>
-  <div class="spec-table-wrap panel reveal pd-table"><table class="spec"><caption class="sr-only">完整規格表</caption><tbody id="pd-table-body"></tbody></table></div>
-</section>
-
-<section class="section wrap" aria-labelledby="pd-sub-title">
-  <div class="section-head reveal"><h2 id="pd-sub-title">子系統</h2><p>下面的說明取自規格資料，詳細的設計想法與照片之後補上。</p></div>
-  <div class="grid cols-3">
-    <div class="glass card reveal"><span class="ic-badge"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-move"/></svg></span><h3>傳動系統</h3><p>MK4i Swerve Drive，四輪獨立轉向，能在場地中快速且靈活地移動。</p><p class="hint"><span class="todo">【待隊伍提供】設計說明與照片</span></p></div>
-    <div class="glass card reveal" style="--d:50ms"><span class="ic-badge"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-target"/></svg></span><h3>視覺與感測</h3><p>Limelight 3 視覺追蹤，搭配 Pigeon 2.0 陀螺儀。</p><p class="hint"><span class="todo">【待隊伍提供】設計說明與照片</span></p></div>
-    <div class="glass card reveal" style="--d:100ms"><span class="ic-badge"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-gear"/></svg></span><h3>進料機構</h3><p>氣動雙關節進料器，負責收取遊戲物件。</p><p class="hint"><span class="todo">【待隊伍提供】設計說明與照片</span></p></div>
-    <div class="glass card reveal" style="--d:150ms"><span class="ic-badge"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-bolt"/></svg></span><h3>射擊機構</h3><p>雙馬達同軸射擊器，把遊戲物件射入目標區。</p><p class="hint"><span class="todo">【待隊伍提供】設計說明與照片</span></p></div>
-    <div class="glass card reveal" style="--d:200ms"><span class="ic-badge"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-hook"/></svg></span><h3>攀爬機構</h3><p>伸縮式攀爬鉤。</p><p class="hint"><span class="todo">【待隊伍提供】設計說明與照片</span></p></div>
-    <div class="glass card reveal" style="--d:250ms"><span class="ic-badge"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-wrench"/></svg></span><h3>更多亮點</h3><p><span class="todo">【待隊伍提供】隊伍想強調的設計亮點（例如自製零件、自動程式）</span></p></div>
+<!-- 2. 六大系統：機器人在中間，系統環繞 -->
+<section class="section pd-systems" id="pd-systems" aria-labelledby="pd-systems-title">
+  <div class="wrap">
+    <div class="section-head reveal pd-center"><h2 id="pd-systems-title">六大系統，各司其職</h2><p>從移動、感測到得分與攀爬，每個系統都是隊員親手設計、製作與測試。</p></div>
+    <div class="pd-ring">
+      <ul class="pd-side pd-left">
+        <li class="reveal"><span class="pd-tile"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-move"/></svg></span><div><h3>傳動系統</h3><p>MK4i Swerve Drive，四輪獨立轉向，能在場地中快速靈活地移動。</p></div></li>
+        <li class="reveal" style="--d:60ms"><span class="pd-tile"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-target"/></svg></span><div><h3>視覺與感測</h3><p>Limelight 3 視覺追蹤，搭配 Pigeon 2.0 陀螺儀。</p></div></li>
+        <li class="reveal" style="--d:120ms"><span class="pd-tile"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-cube"/></svg></span><div><h3>進料機構</h3><p>氣動雙關節進料器，負責收取遊戲物件。</p></div></li>
+      </ul>
+      <div class="pd-core reveal" aria-hidden="true"><svg class="pd-bot-s" viewBox="0 0 240 240" focusable="false"><use href="#pd-robot"/></svg></div>
+      <ul class="pd-side pd-right">
+        <li class="reveal"><span class="pd-tile"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-bolt"/></svg></span><div><h3>射擊機構</h3><p>雙馬達同軸射擊器，把遊戲物件射入目標區。</p></div></li>
+        <li class="reveal" style="--d:60ms"><span class="pd-tile"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-hook"/></svg></span><div><h3>攀爬機構</h3><p>伸縮式攀爬鉤。</p></div></li>
+        <li class="reveal" style="--d:120ms"><span class="pd-tile"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-wrench"/></svg></span><div><h3>更多亮點</h3><p>自製零件與自動程式等設計亮點，之後補上。</p></div></li>
+      </ul>
+    </div>
+    <p class="pd-foot reveal">各系統的設計說明與照片：<span class="todo">【待隊伍提供】</span></p>
   </div>
 </section>
 
-<section class="section wrap" id="pd-links" aria-labelledby="pd-links-title">
-  <div class="grid cols-2">
-    <div class="glass card reveal" id="pd-links-card" hidden><span class="ic-badge"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-cube"/></svg></span><h2 id="pd-links-title" style="font-size:1.4rem">CAD 與程式碼</h2><p>想看設計圖或原始碼，可以從這裡前往。</p>
-      <p class="pd-linkrow"><a class="btn btn-secondary" id="pd-cad" href="#" target="_blank" rel="noopener noreferrer" hidden>查看 CAD 模型<svg class="ic" aria-hidden="true" focusable="false"><use href="#i-ext"/></svg></a><a class="btn btn-secondary" id="pd-code" href="#" target="_blank" rel="noopener noreferrer" hidden>查看程式碼<svg class="ic" aria-hidden="true" focusable="false"><use href="#i-code"/></svg></a></p>
-</div>
-    <div class="glass card reveal" id="history" style="--d:60ms"><span class="ic-badge"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-clock"/></svg></span><h2 style="font-size:1.4rem">歷年機器人與成績</h2><p>2026：Glacier King（冰川之王）</p><p><span class="todo">【待隊伍提供】其他年度機器人與照片</span></p><p><a class="btn btn-secondary" href="about.html#results">看歷年戰績<svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a></p></div>
+<!-- 3. 規格：深色滿版，左邊大標，右邊毛玻璃規格面板 -->
+<section class="pd-band" id="pd-specs" aria-labelledby="pd-specs-title">
+  <div class="pd-band-bg" aria-hidden="true"></div>
+  <div class="wrap pd-band-in">
+    <div class="pd-band-left reveal">
+      <svg class="pd-bot-b" viewBox="0 0 240 240" aria-hidden="true" focusable="false"><use href="#pd-robot"/></svg>
+      <h2 id="pd-specs-title">機器人規格</h2>
+    </div>
+    <div class="pd-panel reveal" style="--d:80ms">
+      <table class="pd-spec"><caption class="sr-only">完整規格表</caption><tbody id="pd-table-body"></tbody></table>
+      <ul class="pd-notes" id="pd-notes" hidden></ul>
+    </div>
+  </div>
+</section>
+
+<!-- 4. 結尾：連結與行動 -->
+<section class="section wrap pd-end" id="pd-links" aria-labelledby="pd-end-title">
+  <div class="glass pd-endcard reveal">
+    <h2 id="pd-end-title">一起支持 Glacier King</h2>
+    <p>贊助與捐款會用在零件、耗材與比賽報名。想看設計圖或原始碼，也可以從這裡前往。</p>
+    <p class="pd-linkrow"><a class="btn btn-primary btn-lg" href="sponsors.html">成為贊助夥伴</a><a class="btn btn-donate btn-lg" href="donate.html"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-heart"/></svg>捐款支持</a><a class="btn btn-secondary" id="pd-cad" href="#" target="_blank" rel="noopener noreferrer" hidden>查看 CAD 模型<svg class="ic" aria-hidden="true" focusable="false"><use href="#i-ext"/></svg></a><a class="btn btn-secondary" id="pd-code" href="#" target="_blank" rel="noopener noreferrer" hidden>查看程式碼<svg class="ic" aria-hidden="true" focusable="false"><use href="#i-code"/></svg></a><a class="btn btn-secondary" href="about.html#results">歷年戰績<svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a></p>
   </div>
 </section>
 </main>

@@ -71,6 +71,14 @@
     role = d.role;
     who.textContent = d.email + ' ';
     who.appendChild(el('span', d.role === 'admin' ? '可編輯' : '唯讀', 'badge ' + d.role));
+    if (d.media === false && (PAGE === 'content' || PAGE === 'articles')) {
+      var wrapEl = document.querySelector('main.wrap');
+      if (wrapEl) {
+        var note = el('p', '圖片儲存（R2）還沒啟用：文字內容可以先填寫並儲存，上傳圖片會暫時失敗，等啟用後再補圖片就好。', 'media-note');
+        note.setAttribute('role', 'status');
+        wrapEl.insertBefore(note, wrapEl.firstChild);
+      }
+    }
     return true;
   });
 

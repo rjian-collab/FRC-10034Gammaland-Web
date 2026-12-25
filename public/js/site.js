@@ -50,7 +50,9 @@
       var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
       var apply = function () {
         root.setAttribute('data-theme', next);
-        try { localStorage.setItem('gl-theme', next); } catch (e) { /* 無痕模式存不了也沒關係 */ }
+        try { localStorage.setItem('gl-theme', next); } catch (e) { /* 無痕模式或預覽框存不了，改用下面的備援 */ }
+        // 備援：localStorage 不能用時，把選擇記在這個分頁的 window.name，換頁後仍保留
+        try { window.name = 'GLTHEME=' + next + ';' + String(window.name).replace(/^GLTHEME=(light|dark);/, ''); } catch (e) { /* 忽略 */ }
         syncThemeBtn();
       };
       if (window.GLTheme) window.GLTheme(themeBtn, apply); else apply();
@@ -61,6 +63,7 @@
     var dm = window.matchMedia('(prefers-color-scheme: dark)');
     var onDm = function (e) {
       var saved = null; try { saved = localStorage.getItem('gl-theme'); } catch (x) { /* ignore */ }
+      if (saved !== 'light' && saved !== 'dark' && /^GLTHEME=(light|dark);/.test(window.name || '')) saved = RegExp.$1;
       if (saved !== 'light' && saved !== 'dark') { root.setAttribute('data-theme', e.matches ? 'dark' : 'light'); syncThemeBtn(); }
     };
     if (dm.addEventListener) dm.addEventListener('change', onDm);

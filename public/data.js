@@ -42,6 +42,7 @@ window.GammalandDefaultData = {
     "description": "針對今年賽季設計的全新高效率機器人。Glacier King 配備了先進的 4 輪獨立轉向 Swerve 傳動系統，能以極快的速度在場地中穿梭，並搭載了精密控制的進收料與雙角度發射機構，能精準將遊戲物件射入目標區。",
     "image": "robot_main.jpg",
     "model": "",
+    "notes": ["東台灣第一支 FRC 隊伍所打造的機器人", "與羅東高工共同組成聯隊參賽"],
     "products": [
       { "id": "glacier-king", "main": true, "name": "Glacier King（冰川之王）", "year": "2026", "tagline": "把穩定、速度與精準，裝進一台 118 lbs 的鋼鐵企鵝。" }
     ],

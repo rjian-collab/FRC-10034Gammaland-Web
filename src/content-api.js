@@ -89,7 +89,7 @@ export async function media(request, env, url) {
   if (request.method !== 'GET' && request.method !== 'HEAD') throw new ApiError(405, '不支援的操作');
   const key = url.pathname.slice('/media/'.length);
   if (!MEDIA_PATH_RE.test(key) || key.length > 200) throw new ApiError(404, '找不到資料');
-  if (!env.MEDIA) { console.error('R2 binding MEDIA is missing'); throw new ApiError(404, '找不到資料'); }
+  if (!env.MEDIA) throw new ApiError(404, '找不到資料');
   const obj = await env.MEDIA.get(key);
   if (!obj) throw new ApiError(404, '找不到資料');
   const headers = new Headers();
@@ -287,7 +287,7 @@ async function upload({ request, env, admin }) {
   const bytes = new Uint8Array(await file.arrayBuffer());
   const kind = sniffImage(bytes);
   if (!kind) throw new ApiError(400, '只接受 PNG、JPEG、WebP、GIF 圖片');
-  if (!env.MEDIA) { console.error('R2 binding MEDIA is missing'); throw new ApiError(500, '伺服器發生錯誤，請稍後再試'); }
+  if (!env.MEDIA) throw new ApiError(503, '圖片儲存還沒啟用，暫時無法上傳圖片。文字內容可以先儲存，圖片等啟用後再補。');
   const d = new Date();
   const key = `u/${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${randHex(12)}.${kind.ext}`;
   await env.MEDIA.put(key, bytes, { httpMetadata: { contentType: kind.type } });

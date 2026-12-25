@@ -30,7 +30,7 @@ async function handleAdminApi(request, env, url) {
   const method = request.method;
   if (method !== 'GET') checkSameOrigin(request, url);
 
-  if (path === '/api/admin/me' && method === 'GET') return json({ ok: true, email: admin.email, role: admin.role });
+  if (path === '/api/admin/me' && method === 'GET') return json({ ok: true, email: admin.email, role: admin.role, media: !!env.MEDIA });
   if (path === '/api/admin/summary' && method === 'GET') return adm.summary({ env });
 
   // 後台內容編輯（公告／贊助商／照片／設定／上傳）：viewer 只能 GET，寫入在各函式內檢查 admin 角色
