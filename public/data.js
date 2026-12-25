@@ -2,8 +2,8 @@
 // 這個檔案放網站上會變動的內容（公告、贊助商、機器人規格、照片）。改完存檔、重新整理網頁就會更新。
 // 欄位說明：
 //   news      公告：{ id, title, date(YYYY-MM-DD), summary, content }
-//   sponsors  贊助商：{ name, logo(圖片路徑), url(官網，可省略), tier(cub|crystal|guardian|polar), amount(贊助金額，數字，NT$，可省略) }；目前是空的
-//             首頁排序：amount 由大到小；沒有 amount 的依 tier（polar > guardian > crystal > cub），再依名稱。最大的 5 個顯示在首頁大格，其餘按「展開更多」。
+//   sponsors  贊助商：{ name, logo(圖片路徑), url(官網，可省略), tier(partner|silver|platinum|chief|undecided), amount(贊助金額，數字，NT$，可省略) }；目前是空的
+//             首頁排序：amount 由大到小；沒有 amount 的依 tier（chief > platinum > silver > partner），再依名稱。最大的 5 個顯示在首頁大格，其餘按「展開更多」。
 //             Logo 需取得贊助商同意後才可放入；圖片放 public/img/，這裡只寫路徑。
 //   gallery   照片：{ id, title, category(competition|outreach|build|team), url(圖片路徑), description }
 //   robotSpecs 機器人規格（details 是規格表的每一列）
@@ -18,7 +18,9 @@ window.GammalandDefaultData = {
     "aboutText": "我們是 FRC 10034 宜蘭聯隊 Gammaland！成立於 2024 年 6 月，我們以象徵團結與適應力的企鵝為吉祥物，致力於推廣 STEAM 教育，並在 FRC 賽事中挑戰卓越的工程設計。我們是東台灣第一支 FRC 隊伍，目前與羅東高工共同組成聯隊，團隊分為行政、機構、程式、公關四組，透過跨領域的合作，學習團隊合作、解決問題與創新思維。",
     "location": "台灣 (Taiwan)",
     "socialLinks": {
-      "instagram": "https://www.instagram.com/frc_10034/",
+      "instagram": "https://www.instagram.com/frc_10034",
+      "facebook": "https://www.facebook.com/share/1EREhLA9EA/",
+      "youtube": "https://youtube.com/@gammaland1003",
       "github": "https://github.com/frc10034",
       "email": "gammaland10034@gmail.com"
     }

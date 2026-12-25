@@ -1,0 +1,51 @@
+/* article.css：文章列表、文章內頁、首頁「最新文章」。沿用 tokens.css 的變數（淺色／深色自動切換），手機優先。 */
+
+/* ---------- 列表／卡片 ---------- */
+.art-list, .ha-list { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+.art-card { display: flex; flex-direction: column; overflow: hidden; color: var(--text); text-decoration: none; min-width: 0;
+  transition: transform var(--t-enter) var(--water), box-shadow var(--t-enter) var(--water); }
+.art-card:hover { transform: translateY(-3px); }
+.art-card:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.art-cover { display: block; aspect-ratio: 16 / 9; background: var(--chip-bg); overflow: hidden; position: relative; z-index: 1; }
+.art-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.art-cover-ph { background: linear-gradient(135deg, var(--chip-bg), rgba(88, 133, 162, .35)); }
+.art-body { display: flex; flex-direction: column; gap: .45rem; padding: clamp(14px, 2vw, 20px); position: relative; z-index: 1; flex: 1; }
+.art-date { font-size: .85rem; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.art-title { font-size: 1.12rem; line-height: 1.4; overflow-wrap: anywhere; }
+.art-sum { color: var(--text-2); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.art-more { margin-top: auto; padding-top: .3rem; font-weight: 700; color: var(--link); font-size: .95rem; }
+.art-empty { text-align: center; }
+.art-empty p { margin-bottom: .8rem; }
+.ha-more { margin-top: 1rem; }
+
+/* ---------- 文章內頁 ---------- */
+.art-meta { margin: .6rem 0 0; color: var(--text-2); font-variant-numeric: tabular-nums; }
+#art-title { overflow-wrap: anywhere; }
+.art-article { max-width: 760px; margin-inline: auto; padding: clamp(18px, 4vw, 40px); }
+.art-hero { width: 100%; height: auto; max-height: 420px; object-fit: cover; border-radius: var(--radius-sm); margin: 0 0 1.4rem; display: block; }
+.art-back { max-width: 760px; margin: 1.2rem auto 0; }
+#art-view { min-height: 30vh; }
+
+/* ---------- Markdown 內文（文章頁與後台預覽共用 .md） ---------- */
+.md { line-height: 1.9; overflow-wrap: anywhere; font-size: 1.05rem; }
+.md > :first-child { margin-top: 0; }
+.md > :last-child { margin-bottom: 0; }
+.md h2 { font-size: 1.55rem; margin: 2em 0 .6em; line-height: 1.35; }
+.md h3 { font-size: 1.3rem; margin: 1.8em 0 .5em; line-height: 1.4; }
+.md h4 { font-size: 1.12rem; margin: 1.5em 0 .4em; }
+.md p, .md ul, .md ol, .md blockquote, .md pre, .md figure { margin: 0 0 1.1em; }
+.md ul, .md ol { padding-left: 1.5em; }
+.md li { margin: .25em 0; }
+.md li > ul, .md li > ol { margin: .3em 0 .3em; }
+.md a { color: var(--link); text-decoration: underline; text-underline-offset: 3px; }
+.md a:hover { text-decoration-thickness: 2px; }
+.md img { max-width: 100%; height: auto; display: block; margin: 1.2em auto; border-radius: var(--radius-sm); }
+.md blockquote { border-left: 4px solid var(--slate); margin-left: 0; padding: .2em 1.1em; color: var(--text-2); background: var(--chip-bg); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+.md blockquote p:last-child { margin-bottom: 0; }
+.md code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .9em; background: var(--chip-bg); padding: .1em .4em; border-radius: 6px; }
+.md pre { overflow-x: auto; padding: 1em 1.2em; border-radius: var(--radius-sm); background: var(--chip-bg); border: 1px solid var(--line); line-height: 1.6; max-width: 100%; }
+.md pre code { background: none; padding: 0; font-size: .9rem; white-space: pre; }
+.md hr { border: 0; border-top: 2px solid var(--line); margin: 2em 0; }
+html[data-theme="dark"] .md pre, html[data-theme="dark"] .md code { background: rgba(255, 255, 255, .1); }
+html[data-theme="dark"] .md blockquote { background: rgba(255, 255, 255, .06); }
+@media (prefers-reduced-motion: reduce) { .art-card { transition: none; } .art-card:hover { transform: none; } }

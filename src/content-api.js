@@ -3,18 +3,23 @@
 import { ApiError, json, nowIso, readJson } from './util.js';
 import { audit, requireWrite } from './admin-api.js';
 import {
-  MEDIA_PATH_RE, SCHEMAS, SETTINGS, SETTING_KEYS, sniffImage, validateContent, validateSettings,
+  MEDIA_PATH_RE, PUBLIC_SETTING_KEYS, SCHEMAS, SETTINGS, SETTING_KEYS, STAT_KEYS, sniffImage, validateContent, validateSettings,
 } from './content-validate.js';
+import { todayTW } from './validate.js';
 
 const MAX_UPLOAD = 5 * 1024 * 1024;        // 檔案上限 5 MB
 const MAX_REQUEST = 6 * 1024 * 1024;       // 整個 multipart 請求上限 6 MB（含欄位標頭）
-const TABLES = { news: 'news', sponsors: 'sponsors', photos: 'photos' }; // 固定白名單
+const TABLES = { news: 'news', sponsors: 'sponsors', photos: 'photos', schools: 'schools', members: 'members', specs: 'specs' }; // 固定白名單
+const LIST_KINDS = ['schools', 'members', 'specs']; // 0004：新增時排在最後面、可排序
 
 // 三種資料的排序（公開與後台一致；後台不篩 published/visible）
 const ORDER = {
   news: 'pinned DESC, date DESC, id DESC',
   sponsors: 'COALESCE(amount, 0) DESC, sort_order ASC, id ASC',
   photos: 'sort_order ASC, id DESC',
+  schools: 'sort_order ASC, id ASC',
+  members: 'sort_order ASC, id ASC',
+  specs: 'sort_order ASC, id ASC',
 };
 const mediaUrl = (key) => (key ? '/media/' + key : null);
 
@@ -34,7 +39,7 @@ export async function publicContent({ env }) {
       db.prepare("SELECT key, value FROM site_settings WHERE value <> ''"),
     ]);
     const st = {};
-    for (const r of settings.results) if (SETTING_KEYS.includes(r.key)) st[r.key] = r.value;
+    for (const r of settings.results) if (PUBLIC_SETTING_KEYS.includes(r.key)) st[r.key] = r.value;
     body = {
       ok: true,
       news: news.results.map((r) => ({ id: r.id, title: r.title, date: r.date, summary: r.summary, content: r.content, pinned: !!r.pinned })),
@@ -44,6 +49,7 @@ export async function publicContent({ env }) {
       photos: photos.results.map((r) => ({ id: r.id, title: r.title, category: r.category, url: mediaUrl(r.image_key), description: r.description })),
       settings: st,
     };
+    await addSiteData(db, body); // 0004：學校／隊員／規格（資料表還沒建也不影響上面的內容）
   } catch (e) {
     // 資料表不存在或 D1 暫時壞掉：回空內容，網站會退回 data.js 預設值
     console.error('content query failed:', e && e.message);
@@ -51,6 +57,32 @@ export async function publicContent({ env }) {
     cache = 'no-store';
   }
   return json(body, 200, { 'Cache-Control': cache });
+}
+
+// 有資料才輸出（沒資料＝不給這個 key，前端退回預設值）；隊員名單只在 members_public = '1' 時輸出
+async function addSiteData(db, body) {
+  try {
+    const stmts = [
+      db.prepare(`SELECT id, name FROM schools ORDER BY ${ORDER.schools}`),
+      db.prepare(`SELECT id, label, value FROM specs ORDER BY ${ORDER.specs}`),
+    ];
+    const pub = body.settings.members_public === '1';
+    if (pub) stmts.push(db.prepare(`SELECT id, name, title FROM members ORDER BY ${ORDER.members}`));
+    const [schools, specs, members] = await db.batch(stmts);
+    if (schools.results.length) body.schools = schools.results.map((r) => ({ id: r.id, name: r.name }));
+    if (specs.results.length) body.specs = specs.results.map((r) => ({ id: r.id, label: r.label, value: r.value }));
+    if (pub && members.results.length) body.members = members.results.map((r) => ({ id: r.id, name: r.name, title: r.title }));
+  } catch (e) {
+    console.error('site data query failed:', e && e.message);
+  }
+}
+
+// 學校名單、統計數字改動時，由伺服器寫入「統計最後更新日」（台灣日期 YYYY-MM-DD）
+async function touchStats(env) {
+  const now = nowIso();
+  await env.DB.prepare(
+    'INSERT INTO site_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at',
+  ).bind('stats_updated_at', todayTW(), now).run();
 }
 
 export async function media(request, env, url) {
@@ -91,12 +123,17 @@ async function createItem(kind, { request, env, admin }) {
   const body = await readJson(request, 32768);
   const v = validateContent(kind, body);
   if (!v.ok) throw new ApiError(400, '資料有誤，請檢查標示的欄位', v.fields);
+  if (LIST_KINDS.includes(kind) && !Object.prototype.hasOwnProperty.call(body, 'sort_order')) {
+    const m = await env.DB.prepare(`SELECT COALESCE(MAX(sort_order), -1) + 1 AS n FROM ${TABLES[kind]}`).first(); // 新的排在最後
+    v.value.sort_order = Math.min(m ? m.n : 0, 1000000);
+  }
   const cols = Object.keys(v.value), now = nowIso();
   const r = await env.DB.prepare(
     `INSERT INTO ${TABLES[kind]} (${cols.join(', ')}, created_at, updated_at) VALUES (${cols.map(() => '?').join(', ')}, ?, ?)`,
   ).bind(...cols.map((c) => v.value[c]), now, now).run();
   const id = r.meta.last_row_id;
   await audit(env.DB, admin, 'create:' + kind, TABLES[kind], id);
+  if (kind === 'schools') await touchStats(env);
   return json({ ok: true, id });
 }
 
@@ -115,6 +152,7 @@ async function patchItem(kind, { request, env, admin, id }) {
     .bind(...cols.map((c) => v.value[c]), nowIso(), id).run();
   if (!r.meta || r.meta.changes < 1) throw new ApiError(404, '找不到資料');
   await audit(env.DB, admin, 'update:' + kind, table, id);
+  if (kind === 'schools') await touchStats(env);
   // 換了圖片 → 舊檔刪掉
   if (kc && cols.includes(kc) && old.k && old.k !== v.value[kc]) await deleteMedia(env, old.k, 'replace ' + kind + ' ' + id);
   return json({ ok: true });
@@ -128,6 +166,7 @@ async function deleteItem(kind, { env, admin, id }) {
   const r = await env.DB.prepare(`DELETE FROM ${table} WHERE id = ?`).bind(id).run();
   if (!r.meta || r.meta.changes < 1) throw new ApiError(404, '找不到資料');
   await audit(env.DB, admin, 'delete:' + kind, table, id);
+  if (kind === 'schools') await touchStats(env);
   if (kc) await deleteMedia(env, row.k, 'delete ' + kind + ' ' + id);
   return json({ ok: true });
 }
@@ -145,7 +184,7 @@ async function reorder(kind, { request, env, admin }) {
   return json({ ok: true });
 }
 
-const CONTENT_RE = /^\/api\/admin\/content\/(news|sponsors|photos)(?:\/(\d{1,9})|\/(reorder))?$/;
+const CONTENT_RE = /^\/api\/admin\/content\/(news|sponsors|photos|schools|members|specs)(?:\/(\d{1,9})|\/(reorder))?$/;
 
 /** 回傳 Response；不是內容相關的路徑回 null（交給 worker.js 原本的流程）。 */
 export async function handleContentAdmin(ctx) {
@@ -181,8 +220,9 @@ export async function handleContentAdmin(ctx) {
 async function getSettings({ env }) {
   const { results } = await env.DB.prepare('SELECT key, value FROM site_settings').all();
   const settings = Object.fromEntries(SETTING_KEYS.map((k) => [k, '']));
-  for (const r of results) if (SETTING_KEYS.includes(r.key)) settings[r.key] = r.value;
-  const keys = SETTING_KEYS.map((k) => ({ key: k, label: SETTINGS[k].label, url: !!SETTINGS[k].url, max: 200 }));
+  settings.stats_updated_at = '';
+  for (const r of results) if (PUBLIC_SETTING_KEYS.includes(r.key)) settings[r.key] = r.value;
+  const keys = SETTING_KEYS.map((k) => ({ key: k, label: SETTINGS[k].label, url: !!(SETTINGS[k].url || SETTINGS[k].https), max: SETTINGS[k].max || 200 }));
   return json({ ok: true, settings, keys });
 }
 
@@ -196,7 +236,15 @@ async function putSettings({ request, env, admin }) {
     'INSERT INTO site_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at',
   );
   const del = env.DB.prepare('DELETE FROM site_settings WHERE key = ?');
-  await env.DB.batch(Object.entries(v.value).map(([k, val]) => (val === '' ? del.bind(k) : up.bind(k, val, now))));
+  const ops = Object.entries(v.value).map(([k, val]) => (val === '' ? del.bind(k) : up.bind(k, val, now)));
+  // 統計數字真的有變（空字串＝沒設定）才更新「統計最後更新日」
+  const given = STAT_KEYS.filter((k) => k in v.value);
+  if (given.length) {
+    const { results } = await env.DB.prepare(`SELECT key, value FROM site_settings WHERE key IN (${STAT_KEYS.map(() => '?').join(',')})`).bind(...STAT_KEYS).all();
+    const old = Object.fromEntries(results.map((r) => [r.key, r.value]));
+    if (given.some((k) => (old[k] || '') !== v.value[k])) ops.push(up.bind('stats_updated_at', todayTW(), now));
+  }
+  await env.DB.batch(ops);
   await audit(env.DB, admin, 'update:settings', 'site_settings', null);
   return json({ ok: true });
 }

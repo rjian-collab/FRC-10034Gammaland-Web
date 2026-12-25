@@ -1,8 +1,9 @@
-/* 贊助頁專用樣式：個人／企業／首席三類卡片與科技包 */
+/* 贊助頁專用樣式：合作夥伴／白銀／柏金／首席四級卡片與科技包 */
 .spons-common { margin-bottom: 1.25rem; }
 .spons-common h3 { margin-top: 0; }
 .spons-tiers { grid-template-columns: 1fr; align-items: stretch; }
-@media (min-width: 900px) { .spons-tiers { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 640px) { .spons-tiers { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1100px) { .spons-tiers { grid-template-columns: repeat(4, 1fr); } }
 .spons-tiers .tier.featured { transform: none; } /* 首席卡不放大，避免窄螢幕溢位 */
 .spons-tiers .tier h3, .spons-tiers .tier .price { overflow-wrap: anywhere; }
 .spons-tiers .tier .price { font-size: 1.15rem; }

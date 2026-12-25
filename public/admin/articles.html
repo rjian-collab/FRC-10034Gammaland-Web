@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>文章｜Gammaland 後台</title>
+  <link rel="stylesheet" href="/admin/admin.css">
+  <link rel="stylesheet" href="/admin/content.css">
+  <link rel="stylesheet" href="/admin/articles.css">
+</head>
+<body data-page="articles">
+  <header class="top glass">
+    <span class="brand">Gammaland <b>後台</b></span>
+    <nav class="nav" aria-label="後台選單"></nav>
+    <span class="who" id="who"></span>
+  </header>
+  <main class="wrap">
+    <section class="panel glass">
+      <h1>文章</h1>
+      <p class="msgline viewer-note" id="viewerNote" hidden>你只有檢視權限，無法新增或修改文章。</p>
+      <div id="view" tabindex="-1"></div>
+    </section>
+  </main>
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+  <dialog id="dlg" class="glass dlg" aria-labelledby="dlgTitle"></dialog>
+  <script src="/admin/admin.js"></script>
+  <script src="/js/markdown.js"></script>
+  <script src="/admin/articles.js"></script>
+</body>
+</html>

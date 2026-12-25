@@ -1,0 +1,17 @@
+/* sitedata.css：合作學校名單、隊員名單、「統計至」日期（由 js/content.js 填入內容） */
+[data-gl-schools][hidden], [data-gl-members][hidden], [data-gl-stats-updated][hidden] { display: none; }
+.gl-stats-updated { margin: .6rem 0 0; font-size: .9rem; color: var(--text-2); text-align: center; }
+.gl-schools { margin-top: 1rem; padding: .4rem clamp(14px, 2.5vw, 22px); }
+.gl-schools summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: .5rem; font-weight: 700; }
+.gl-schools summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 8px; }
+.gl-list { list-style: none; margin: 0; padding: .4rem 0 .8rem; display: grid; gap: .5rem 1rem; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.gl-list.glass { padding: clamp(14px, 2.5vw, 24px); }
+.gl-list li { overflow-wrap: anywhere; }
+.gl-people { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.gl-people li { display: grid; gap: .2rem; padding: 16px 18px; border-radius: 20px; background: var(--glass-text); border: 1px solid var(--glass-border); box-shadow: var(--glass-hi), var(--glass-shadow-sm); min-width: 0; }
+.gl-p-name { font-weight: 700; overflow-wrap: anywhere; }
+.gl-p-title { color: var(--text-2); font-size: .92rem; overflow-wrap: anywhere; }
+@media (max-width: 520px) { .gl-list, .gl-people { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 340px) { .gl-list, .gl-people { grid-template-columns: 1fr; } }
+/* 讓 hidden 屬性一定生效（.section、.card 等會設 display） */
+#pd-specs[hidden], #pd-links-card[hidden], #members[hidden], #schools[hidden] { display: none !important; }

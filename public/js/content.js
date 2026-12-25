@@ -9,12 +9,12 @@
    - 外部來的字串只用 textContent／setAttribute；連結只接受 http(s)、站內路徑、mailto。 */
 (function () {
   'use strict';
-  var KEY = 'gl-content-v1', MAX_AGE = 24 * 3600 * 1000, TIMEOUT = 3000, FIRST_WAIT = 800;
+  var KEY = 'gl-content-v2', MAX_AGE = 24 * 3600 * 1000, TIMEOUT = 3000, FIRST_WAIT = 800;
   var doc = document;
-  var TIER = { polar: 4, guardian: 3, crystal: 2, cub: 1 };
+  var TIER = { chief: 4, platinum: 3, silver: 2, partner: 1 };
   var SETTING_KEYS = ['contact_email', 'member_count', 'stat_schools', 'stat_students', 'stat_hours',
     'social_instagram', 'social_facebook', 'social_github', 'social_youtube',
-    'bank_name', 'bank_code', 'bank_account', 'bank_holder'];
+    'bank_name', 'bank_code', 'bank_account', 'bank_holder', 'link_onshape', 'link_github', 'members_public', 'stats_updated_at'];
   var SOCIAL_MAP = { instagram: 'social_instagram', facebook: 'social_facebook', github: 'social_github', youtube: 'social_youtube', email: 'contact_email' };
 
   var api = null;          // 目前採用的 API 內容（快取或剛抓到的）
@@ -37,6 +37,7 @@
   function objs(a) { return a.filter(function (x) { return x && typeof x === 'object'; }); }
 
   function readCache() {
+    try { localStorage.removeItem('gl-content-v1'); } catch (e) { /* 忽略 */ }
     try {
       var r = JSON.parse(localStorage.getItem(KEY) || 'null');
       if (r && typeof r.t === 'number' && Date.now() - r.t >= 0 && Date.now() - r.t <= MAX_AGE && r.data && r.data.ok === true) return r.data;
@@ -51,6 +52,8 @@
     var s = {}, soc = (D.teamInfo && D.teamInfo.socialLinks) || {};
     if (soc.email) s.contact_email = soc.email;
     if (soc.instagram) s.social_instagram = soc.instagram;
+    if (soc.facebook) s.social_facebook = soc.facebook;
+    if (soc.youtube) s.social_youtube = soc.youtube;
     if (soc.github) s.social_github = soc.github;
     return s;
   }
@@ -97,6 +100,27 @@
         });
       }
     }
+    // 合作學校名單：有資料就用名單筆數當「合作學校數」；沒有就用 stat_schools（或 data.js）後備值
+    out.schools = [];
+    out.members = [];
+    if (out.fromApi) {
+      if (Array.isArray(api.schools)) out.schools = objs(api.schools).map(function (x) { return { id: x.id, name: str(x.name).trim() }; }).filter(function (x) { return x.name; });
+      if (out.settings.members_public === '1' && Array.isArray(api.members)) {
+        out.members = objs(api.members).map(function (x) { return { id: x.id, name: str(x.name).trim(), title: str(x.title).trim() }; }).filter(function (x) { return x.name; });
+      }
+    }
+    if (out.schools.length) out.settings.stat_schools = String(out.schools.length);
+    // 機器人規格表與連結：規格取後台資料（沒有就用 data.js）；CAD／程式碼連結只用後台設定（只收 https）
+    var rs = {}, R = D.robotSpecs || {};
+    for (k in R) if (Object.prototype.hasOwnProperty.call(R, k)) rs[k] = R[k];
+    if (out.fromApi && Array.isArray(api.specs)) {
+      var rows = objs(api.specs).map(function (x) { return { label: str(x.label).trim(), value: str(x.value).trim() }; }).filter(function (x) { return x.label && x.value; });
+      if (rows.length) rs.details = rows;
+    }
+    function httpsOnly(v) { v = safeUrl(v, { http: true }); return /^https:\/\//i.test(v) ? v : ''; }
+    rs.cadLink = httpsOnly(out.settings.link_onshape);
+    rs.codeLink = httpsOnly(out.settings.link_github);
+    out.robotSpecs = rs;
     out.photos = out.gallery;
     return out;
   }
@@ -161,6 +185,40 @@
         var em = safeEmail(s.contact_email);
         if (em) { a.textContent = em; a._glSet = true; } else restoreText(a);
       }
+    });
+    renderLists(root);
+  }
+
+  /* ---------- 名單與「統計至」日期（data-gl-schools／data-gl-members／data-gl-stats-updated） ---------- */
+  // 容器裡的 [data-gl-list]（ul）填入名單；沒有資料就把容器 hidden。只用 textContent。
+  function fillList(box, items, text) {
+    var sg = JSON.stringify(items);
+    if (box._glSig !== sg) {
+      box._glSig = sg;
+      var ul = box.querySelector('[data-gl-list]');
+      if (ul) {
+        while (ul.firstChild) ul.removeChild(ul.firstChild);
+        items.forEach(function (it) {
+          var li = doc.createElement('li');
+          var a = doc.createElement('span'); a.className = 'gl-p-name'; a.textContent = it.name; li.appendChild(a);
+          if (it.title) { var b = doc.createElement('span'); b.className = 'gl-p-title'; b.textContent = it.title; li.appendChild(b); }
+          ul.appendChild(li);
+        });
+      }
+    }
+    var cnt = box.querySelector('[data-gl-count]');
+    if (cnt) cnt.textContent = text || '';
+    box.hidden = !items.length;
+  }
+  function renderLists(root) {
+    var d = getData();
+    root = root || doc;
+    Array.prototype.forEach.call(root.querySelectorAll('[data-gl-schools]'), function (b) { fillList(b, d.schools || [], '（共 ' + (d.schools || []).length + ' 所）'); });
+    Array.prototype.forEach.call(root.querySelectorAll('[data-gl-members]'), function (b) { fillList(b, d.members || [], ''); });
+    var u = (d.settings && d.settings.stats_updated_at) || '';
+    var okDate = /^\d{4}-\d{2}-\d{2}$/.test(u);
+    Array.prototype.forEach.call(root.querySelectorAll('[data-gl-stats-updated]'), function (n) {
+      n.textContent = okDate ? '統計至 ' + u : ''; n.hidden = !okDate;
     });
   }
 

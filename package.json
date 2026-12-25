@@ -8,7 +8,7 @@
     "dev": "wrangler dev",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
-    "test": "node scripts/verify-api.mjs"
+    "test": "node scripts/test-markdown.mjs && node scripts/verify-api.mjs"
   },
   "devDependencies": {
     "wrangler": "^4"

@@ -8,6 +8,7 @@ import { getAdmin } from './access.js';
 import * as pub from './public-api.js';
 import * as adm from './admin-api.js';
 import * as content from './content-api.js';
+import * as articles from './articles-api.js';
 
 const PUBLIC_ROUTES = {
   '/api/donation-report': pub.donationReport,
@@ -36,6 +37,8 @@ async function handleAdminApi(request, env, url) {
   const ctx0 = { request, env, url, admin, path, method };
   const handled = await content.handleContentAdmin(ctx0);
   if (handled) return handled;
+  const handledArticles = await articles.handleAdmin(ctx0); // 文章（src/articles-api.js）
+  if (handledArticles) return handledArticles;
 
   const m = ADMIN_RE.exec(path);
   if (!m) throw new ApiError(404, '找不到資料');
@@ -59,6 +62,8 @@ async function route(request, env) {
     return content.publicContent({ env });
   }
   if (path.startsWith('/media/')) return content.media(request, env, url);
+  const art = await articles.handlePublic({ request, env, url, path, method: request.method }); // 公開文章 GET /api/articles[/<slug>]
+  if (art) return art;
 
   if (path === '/admin' || path.startsWith('/admin/')) {
     await getAdmin(request, env); // 沒通過 → 401/403
@@ -86,7 +91,7 @@ export default {
         // 後台頁面（非 /api/）的 401/403 回純文字，不洩漏細節
         response = path.startsWith('/api/') ? errorResponse(e)
           : new Response(e.status === 401 ? 'Unauthorized' : e.status === 403 ? 'Forbidden' : 'Error', { status: e.status });
-        if (e.status === 405 && path.startsWith('/api/') && !path.startsWith('/api/admin/')) response.headers.set('Allow', path === '/api/content' ? 'GET' : 'POST');
+        if (e.status === 405 && path.startsWith('/api/') && !path.startsWith('/api/admin/')) response.headers.set('Allow', (path === '/api/content' || path.startsWith('/api/articles')) ? 'GET' : 'POST');
       } else {
         console.error('unhandled error:', e && e.message);
         response = json({ ok: false, error: '伺服器發生錯誤，請稍後再試' }, 500);

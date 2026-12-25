@@ -91,19 +91,18 @@ Access 負責「這個人是誰」，Worker 再檢查 email 在不在名單裡�
 
 ## 贊助意向（tier）值的對應
 
-資料庫 `sponsor_inquiries.tier` 有 CHECK 限制，只接受 `cub`、`crystal`、`guardian`、`polar`、`undecided`。
-企劃書的實際方案是「個人／企業／首席」，所以**值不變、只改顯示文字**：
+資料庫 `sponsor_inquiries.tier` 與 `sponsors.tier` 有 CHECK 限制，只接受 `partner`、`silver`、`platinum`、`chief`、`undecided`（對應募資計畫四級）。
 
-| 值 | 前台與後台顯示 |
-|---|---|
-| `cub` | 個人贊助 |
-| `crystal` | 企業贊助 |
-| `polar` | 首席贊助（10 萬元以上） |
-| `undecided` | 還沒決定／其他（含科技包認領） |
-| `guardian` | 舊版等級，保留（表單不顯示，後端仍允許，後台標示「（舊版等級，保留）」） |
+| 值 | 前台與後台顯示 | 金額範圍 |
+|---|---|---|
+| `partner` | 合作夥伴 | NT$10,000 以下 |
+| `silver` | 白銀 | NT$10,000–99,999 |
+| `platinum` | 柏金 | NT$100,000–200,000 |
+| `chief` | 首席（包含所有共通回饋） | NT$200,000 以上 |
+| `undecided` | 還沒決定／其他 | — |
 
-原因：改 CHECK 要重建資料表，今天不動線上資料庫。
-未來若要正式改成新等級，必須寫新的 migration：建新表（新 CHECK）、搬資料、換名，並同步改 `src/validate.js`、`public/js/forms.js`、`public/admin/admin.js` 與測試。
+舊版用 `cub`／`crystal`／`guardian`／`polar`。`migrations/0003_tiers_v2.sql` 會重建兩張表並轉換既有資料：cub→partner、crystal→silver、guardian→platinum、polar→chief、undecided 不變。
+正式環境套用前請先備份（`wrangler d1 export`）。之後若再改等級，同樣要寫新的 migration，並同步改 `src/validate.js`、`public/js/forms.js`、`public/admin/*.js`、`public/js/content.js` 與測試。
 
 ## 9. 已知限制
 - **限流是記憶體版**：每個 Worker 實例各自計數（預設同 IP 每分鐘 5 次、每個 API 分開算），重啟歸零；只擋基本濫用。要更嚴格請改用 Cloudflare 的 WAF Rate Limiting 規則。

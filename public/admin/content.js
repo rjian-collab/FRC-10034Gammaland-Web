@@ -7,11 +7,11 @@
   var MAX_MB = 5, MAX_BYTES = MAX_MB * 1024 * 1024;
   var OK_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
   var OK_EXT = /\.(png|jpe?g|webp|gif)$/i;
-  var TIERS = [['cub', '個人贊助'], ['crystal', '企業贊助'], ['polar', '首席贊助'], ['undecided', '其他']];
-  var TIER_NAME = { cub: '個人贊助', crystal: '企業贊助', polar: '首席贊助', undecided: '其他', guardian: '舊版等級' };
+  var TIERS = [['partner', '合作夥伴'], ['silver', '白銀'], ['platinum', '柏金'], ['chief', '首席'], ['undecided', '其他']];
+  var TIER_NAME = { partner: '合作夥伴', silver: '白銀', platinum: '柏金', chief: '首席', undecided: '其他' };
   var CATS = [['competition', '比賽'], ['outreach', '推廣活動'], ['build', '製作過程'], ['team', '團隊生活']];
   var CAT_NAME = {}; CATS.forEach(function (c) { CAT_NAME[c[0]] = c[1]; });
-  var TABS = [['news', '公告'], ['sponsors', '贊助商'], ['photos', '活動照片'], ['settings', '網站設定']];
+  var TABS = [['news', '公告'], ['sponsors', '贊助商'], ['photos', '活動照片'], ['schools', '合作學校'], ['members', '隊員名單'], ['specs', '機器人規格'], ['settings', '網站設定']];
   var SETTING_GROUPS = [
     ['聯絡資料', [['contact_email', '聯絡 Email', '網站「聯絡我們」顯示的信箱，例如 team@example.com', 'email']]],
     ['首頁數字', [
@@ -19,6 +19,11 @@
       ['stat_schools', '合作學校數', '例如「11」', 'text'],
       ['stat_students', '推廣學生數', '例如「300+」', 'text'],
       ['stat_hours', '服務時數', '例如「150+」', 'text']]],
+    ['CAD 與程式碼連結（機器人頁的兩個按鈕）', [
+      ['link_onshape', 'CAD 模型網址（Onshape）', '只能用 https:// 開頭；留空＝不顯示「查看 CAD 模型」按鈕', 'url'],
+      ['link_github', '程式碼網址（GitHub）', '只能用 https:// 開頭；留空＝不顯示「查看程式碼」按鈕', 'url']]],
+    ['隊員名單', [
+      ['members_public', '公開隊員名單', '預設不公開。勾選後，「關於我們」頁會顯示「隊員名單」分頁裡的姓名與職稱。請先確認隊員都同意公開。', 'checkbox']]],
     ['社群連結', [
       ['social_instagram', 'Instagram 網址', '以 https:// 開頭；留空＝不顯示', 'url'],
       ['social_facebook', 'Facebook 網址', '以 https:// 開頭；留空＝不顯示', 'url'],
@@ -506,10 +511,15 @@
           var fs = el('fieldset'); fs.appendChild(el('legend', g[0]));
           var inner = el('div', null, 'form-in');
           g[1].forEach(function (f) {
-            var i = textInput(f[3], vals[f[0]] || '', 200); i.disabled = !isAdmin; inputs[f[0]] = i;
+            if (f[3] === 'checkbox') {
+              var cb = checkbox(f[1], vals[f[0]] === '1'); cb.input.disabled = !isAdmin; inputs[f[0]] = cb.input;
+              inner.appendChild(cb); inner.appendChild(el('p', f[2], 'hint')); return;
+            }
+            var i = textInput(f[3], vals[f[0]] || '', f[0].indexOf('link_') === 0 ? 300 : 200); i.disabled = !isAdmin; inputs[f[0]] = i;
             if (f[3] === 'email') i.autocomplete = 'off';
             inner.appendChild(field(f[1], i, f[2]));
           });
+          if (g[0] === '首頁數字') inner.appendChild(el('p', vals.stats_updated_at ? '統計最後更新日：' + vals.stats_updated_at + '（修改學校名單或上面的數字時，系統會自動更新）' : '統計最後更新日：尚未記錄（修改學校名單或上面的數字時，系統會自動記錄）', 'hint'));
           fs.appendChild(inner); form.appendChild(fs);
         });
         var err = el('p', '', 'err'); err.setAttribute('role', 'alert'); form.appendChild(err);
@@ -519,8 +529,10 @@
             e.preventDefault(); err.textContent = '';
             var body = {}, bad = '';
             Object.keys(inputs).forEach(function (k) {
+              if (inputs[k].type === 'checkbox') { body[k] = inputs[k].checked ? '1' : '0'; return; }
               var v = inputs[k].value.trim(); body[k] = v;
-              if (v.length > 200) bad = '每個欄位最多 200 字';
+              if (v.length > (k.indexOf('link_') === 0 ? 300 : 200)) bad = k.indexOf('link_') === 0 ? '連結最多 300 字' : '每個欄位最多 200 字';
+              if (k.indexOf('link_') === 0 && v && !/^https:\/\/\S+$/i.test(v)) bad = 'CAD／程式碼連結要以 https:// 開頭（或留空）';
               if (k.indexOf('social_') === 0 && !checkUrl(v)) bad = '社群網址要以 http:// 或 https:// 開頭（或留空）';
               if (k === 'contact_email' && v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) bad = '聯絡 Email 格式不正確';
             });
@@ -538,8 +550,90 @@
     load();
   }
 
+  // ---------- 合作學校／隊員名單／機器人規格（同一種「簡單清單」：新增、編輯、刪除、上移下移） ----------
+  var LISTS = {
+    schools: {
+      add: '新增學校', dlgAdd: '新增學校', dlgEdit: '編輯學校', empty: '還沒有學校。',
+      hint: '網站上的「合作學校數」會自動等於這裡的學校數量；名單是空的時候，才使用「網站設定」裡填的數字。',
+      fields: [['name', '學校名稱（必填，最多 60 字）', 60, 'text']],
+      main: function (r) { return r.name; }, meta: function () { return ''; }
+    },
+    members: {
+      add: '新增隊員', dlgAdd: '新增隊員', dlgEdit: '編輯隊員', empty: '還沒有隊員。',
+      hint: '名單預設不公開。要公開時，請到「網站設定」勾選「公開隊員名單」。只填姓名與職稱，請先確認隊員同意公開。',
+      fields: [['name', '姓名（必填，最多 40 字）', 40, 'text'], ['title', '職稱（必填，最多 40 字，例如「隊長」「機構組組員」）', 40, 'text']],
+      main: function (r) { return r.name; }, meta: function (r) { return r.title; }
+    },
+    specs: {
+      add: '新增規格', dlgAdd: '新增規格', dlgEdit: '編輯規格', empty: '還沒有規格。',
+      hint: '會顯示在「機器人」頁的規格表。完全沒有規格時，機器人頁會用預設內容。',
+      fields: [['label', '規格名稱（必填，最多 40 字，例如「重量」）', 40, 'text'], ['value', '規格內容（必填，最多 120 字，例如「53.5 公斤」）', 120, 'text']],
+      main: function (r) { return r.label; }, meta: function (r) { return r.value; }
+    }
+  };
+  var listReload = {};
+  function renderSimple(kind, tok) {
+    var cfg = LISTS[kind];
+    var holder = sectionShell(kind, cfg.add, function () { simpleForm(kind, null); }, cfg.hint);
+    function load() {
+      loadList(kind).then(function (d) {
+        if (tok !== renderToken) return;
+        if (!d.ok) return failBox(holder, d, load);
+        holder.textContent = '';
+        var items = d.items || [];
+        if (kind === 'schools') holder.appendChild(el('p', '目前共 ' + items.length + ' 所。', 'hint'));
+        if (!items.length) { holder.appendChild(el('p', cfg.empty + (isAdmin ? '按「' + cfg.add + '」開始。' : ''), 'empty')); return; }
+        var ul = el('ul', null, 'items');
+        items.forEach(function (r, i) {
+          var li = el('li', null, 'item'); var main = el('div', null, 'main');
+          main.appendChild(el('div', cfg.main(r), 't'));
+          var m = cfg.meta(r); if (m) main.appendChild(el('div', m, 'meta'));
+          li.appendChild(main);
+          var extra = [];
+          if (isAdmin) {
+            var up = btn('↑ 上移', 'sm', function () { moveSimple(kind, items, i, -1, load); }); up.setAttribute('aria-label', '上移 ' + cfg.main(r)); up.disabled = i === 0;
+            var down = btn('↓ 下移', 'sm', function () { moveSimple(kind, items, i, 1, load); }); down.setAttribute('aria-label', '下移 ' + cfg.main(r)); down.disabled = i === items.length - 1;
+            extra = [up, down];
+          }
+          rowActions(li, function () { simpleForm(kind, r); }, function () { doDelete(kind, r.id, cfg.main(r), load); }, extra);
+          ul.appendChild(li);
+        });
+        holder.appendChild(ul);
+      });
+    }
+    load(); listReload[kind] = load;
+  }
+  function moveSimple(kind, items, i, dir, reload) {
+    var ids = items.map(function (x) { return x.id; });
+    var j = i + dir; var t = ids[i]; ids[i] = ids[j]; ids[j] = t;
+    view.querySelectorAll('.items button').forEach(function (b) { b.disabled = true; });
+    call('content/' + kind + '/reorder', 'POST', { ids: ids }).then(function (d) {
+      if (d.ok) toast('已調整順序', 'ok'); else toast(errText(d), 'err');
+      reload();
+    });
+  }
+  function simpleForm(kind, r) {
+    var cfg = LISTS[kind], inputs = {};
+    var fields = cfg.fields.map(function (f) {
+      var i = textInput(f[3], r && r[f[0]], f[2]); inputs[f[0]] = i; return field(f[1], i);
+    });
+    formDialog(r ? cfg.dlgEdit : cfg.dlgAdd, fields, null, function () {
+      var b = {};
+      for (var n = 0; n < cfg.fields.length; n++) {
+        var f = cfg.fields[n], v = inputs[f[0]].value.trim();
+        if (!v || v.length > f[2]) return '請填寫「' + f[1].split('（')[0] + '」（1–' + f[2] + ' 字）';
+        b[f[0]] = v;
+      }
+      return call('content/' + kind + (r ? '/' + r.id : ''), r ? 'PATCH' : 'POST', b).then(function (d) {
+        if (!d.ok) return errText(d);
+        closeDlg(); toast('已儲存', 'ok'); listReload[kind](); return d;
+      });
+    });
+  }
+
   // ---------- 分頁 ----------
-  var RENDER = { news: renderNews, sponsors: renderSponsors, photos: renderPhotos, settings: renderSettings };
+  var RENDER = { news: renderNews, sponsors: renderSponsors, photos: renderPhotos, settings: renderSettings,
+    schools: function (t) { renderSimple('schools', t); }, members: function (t) { renderSimple('members', t); }, specs: function (t) { renderSimple('specs', t); } };
   function show(id, focusTab) {
     current = id; renderToken++;
     Array.prototype.forEach.call(tabsEl.children, function (b) {

@@ -31,7 +31,7 @@ export function withSecurity(response, path) {
     "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; " +
     "font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
   // 公開的 /api/content 自己決定快取；其餘 /api、/admin 一律不快取
-  if ((path.startsWith('/api/') || path.startsWith('/admin')) && !(path === '/api/content' && h.has('Cache-Control'))) {
+  if ((path.startsWith('/api/') || path.startsWith('/admin')) && !((path === '/api/content' || path.startsWith('/api/articles')) && h.has('Cache-Control'))) {
     h.set('Cache-Control', 'no-store');
   }
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers: h });

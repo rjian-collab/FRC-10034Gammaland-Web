@@ -8,18 +8,25 @@
   function el(tag, cls, txt) { var n = doc.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; }
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  var data = window.GammalandDefaultData || {};
-  try { if (window.GammalandData && window.GammalandData.robotSpecs) data = window.GammalandData; } catch (e) {}
-  var robot = data.robotSpecs || {};
+  /* 資料來源：content.js 合併後的資料（後台的規格表與 CAD／程式碼連結；API 失敗時退回 data.js） */
+  function loadData() {
+    var data = window.GammalandDefaultData || {};
+    try { if (window.GLContent && window.GLContent.data && window.GLContent.data.robotSpecs) data = window.GLContent.data; } catch (e) {}
+    try { if (window.GammalandData && window.GammalandData.robotSpecs) data = window.GammalandData; } catch (e) {}
+    return data.robotSpecs || {};
+  }
 
   /* ---- 產品清單：main 產品用 robotSpecs 本身的欄位，其他產品用自己的欄位 ---- */
-  var products = (robot.products && robot.products.length ? robot.products : [{ id: 'main', main: true }]).map(function (p) {
-    if (!p.main) return p;
-    var m = {}; for (var k in p) m[k] = p[k];
-    m.name = p.name || robot.name; m.year = p.year || robot.year;
-    m.description = robot.description; m.details = robot.details; m.model = robot.model;
-    m.cadLink = robot.cadLink; m.codeLink = robot.codeLink; return m;
-  });
+  function buildProducts(robot) {
+    return (robot.products && robot.products.length ? robot.products : [{ id: 'main', main: true }]).map(function (p) {
+      if (!p.main) return p;
+      var m = {}; for (var k in p) m[k] = p[k];
+      m.name = p.name || robot.name; m.year = p.year || robot.year;
+      m.description = robot.description; m.details = robot.details; m.model = robot.model;
+      m.cadLink = robot.cadLink; m.codeLink = robot.codeLink; return m;
+    });
+  }
+  var products = buildProducts(loadData());
   var current = 0, io = null, viewer = null;
 
   /* ---- 工具：把「Kraken X60 (傳動) + Falcon 500」拆成大字＋小字 ---- */
@@ -83,12 +90,8 @@
     list.textContent = ''; dots.textContent = ''; tb.textContent = '';
     if (io) { io.disconnect(); io = null; }
     var rows = p.details || [];
-    if (!rows.length) {
-      var li = el('li', 'pd-ch on'), c = el('div', 'glass card'), t = el('span', 'todo', '【待隊伍提供】此產品的規格資料');
-      c.appendChild(t); li.appendChild(c); list.appendChild(li);
-      $('#pd-big').textContent = '—'; $('#pd-sub').textContent = ''; $('#pd-idx').textContent = '';
-      return;
-    }
+    var sec = $('#pd-specs'); if (sec) sec.hidden = !rows.length; // 沒有規格資料就整個區塊隱藏，不顯示空表
+    if (!rows.length) return;
     var items = [];
     rows.forEach(function (r, i) {
       var sp = splitValue(r.value);
@@ -125,6 +128,7 @@
   }
 
   function setLink(id, url) { var a = $(id); if (!a) return; if (isHttp(url)) { a.href = url; a.hidden = false; } else { a.hidden = true; } }
+  function showLinks(p) { var c = $('#pd-links-card'); if (c) c.hidden = !(isHttp(p.cadLink) || isHttp(p.codeLink)); }
 
   function select(i) {
     current = i; var p = products[i];
@@ -135,7 +139,7 @@
     var d = $('#pd-desc'); d.textContent = p.description || ''; if (!p.description) { d.textContent = ''; d.appendChild(el('span', 'todo', '【待隊伍提供】產品簡介')); }
     document.title = (p.name ? p.name + '｜' : '') + '產品｜FRC 10034 Gammaland';
     renderSpecs(p); mountModel(p);
-    setLink('#pd-cad', p.cadLink); setLink('#pd-code', p.codeLink);
+    setLink('#pd-cad', p.cadLink); setLink('#pd-code', p.codeLink); showLinks(p);
   }
 
   /* ---- 舞台視差（滑鼠；減少動態與低階裝置不啟用） ---- */
@@ -151,4 +155,12 @@
   }
 
   select(0);
+  // 後台內容更新（或剛抓到 API）時重畫
+  doc.addEventListener('gl:content', function () {
+    products = buildProducts(loadData());
+    select(current < products.length ? current : 0);
+  });
+  if (window.GLContent && window.GLContent.ready) window.GLContent.ready.then(function () {
+    products = buildProducts(loadData()); select(current < products.length ? current : 0);
+  });
 })();

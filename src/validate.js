@@ -1,10 +1,10 @@
 // 驗證與純函式（不碰資料庫、不用網路），方便用 node 直接測試。
 // 規則：所有字串先去除前後空白與控制字元，再檢查長度與格式。
 
-// 值對應（前台顯示文字）：cub=個人贊助、crystal=企業贊助、polar=首席贊助（10 萬元以上）、
-// undecided=還沒決定／其他（含科技包認領）、guardian=舊版等級（表單不再顯示，後端仍允許）。
-// 值不可改：D1 資料表有 CHECK 限制，要改需做 migration。
-export const TIERS = ['cub', 'crystal', 'guardian', 'polar', 'undecided'];
+// 值對應（前台顯示文字，募資計畫四級）：partner=合作夥伴（NT$10,000 以下）、silver=白銀（10,000–99,999）、
+// platinum=柏金（100,000–200,000）、chief=首席（200,000 以上）、undecided=還沒決定／其他。
+// 值不可隨意改：D1 資料表有 CHECK 限制，要改需做 migration（見 migrations/0003_tiers_v2.sql）。
+export const TIERS = ['partner', 'silver', 'platinum', 'chief', 'undecided'];
 export const CONTACT_CATEGORIES = ['join', 'sponsor', 'media', 'other'];
 
 const EMAIL_RE = /^[^\s@<>()[\],;:"\\]+@[^\s@<>()[\],;:"\\]+\.[^\s@<>()[\],;:"\\]{2,}$/;

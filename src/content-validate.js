@@ -8,7 +8,7 @@ export const MEDIA_PATH_RE = /^[a-z0-9/_-]+\.(png|jpg|webp|gif)$/;          // /
 // site_settings 白名單：key → { label, url?:true }。值最長 200 字。
 export const SETTINGS = {
   contact_email: { label: '聯絡 Email' },
-  member_count: { label: '隊員人數（如 20+）' },
+  member_count: { label: '隊員人數（如 15+）' },
   stat_schools: { label: '合作學校數' },
   stat_students: { label: '接觸學生數' },
   stat_hours: { label: '志工時數' },
@@ -20,8 +20,16 @@ export const SETTINGS = {
   bank_code: { label: '銀行代碼' },
   bank_account: { label: '帳號' },
   bank_holder: { label: '戶名' },
+  link_onshape: { label: 'CAD 模型網址（Onshape）', https: true, max: 300 },
+  link_github: { label: '程式碼網址（GitHub）', https: true, max: 300 },
+  members_public: { label: '公開隊員名單', flag: true },
 };
 export const SETTING_KEYS = Object.keys(SETTINGS);
+// 只有後端能寫、使用者送了回 400；公開 API 會輸出（stats_updated_at＝統計最後更新日期 YYYY-MM-DD）
+export const READONLY_SETTINGS = ['stats_updated_at'];
+export const PUBLIC_SETTING_KEYS = [...SETTING_KEYS, ...READONLY_SETTINGS];
+// 修改這些 key（或合作學校名單）時，後端自動更新 stats_updated_at
+export const STAT_KEYS = ['stat_schools', 'stat_students', 'stat_hours'];
 
 export function isHttpUrl(s) {
   if (typeof s !== 'string' || !/^https?:\/\//i.test(s)) return false;
@@ -114,6 +122,30 @@ export const SCHEMAS = {
     },
     ignore: ['id', 'created_at', 'updated_at', 'url'],
   },
+  // ---- 以下三種由 migrations/0004_site_data.sql 建立 ----
+  schools: {
+    fields: {
+      name: { check: text('學校名稱', { max: 60 }), required: true },
+      sort_order: { check: sortOrder, def: 0 },
+    },
+    ignore: ['id', 'created_at', 'updated_at'],
+  },
+  members: {
+    fields: {
+      name: { check: text('姓名', { max: 40 }), required: true },
+      title: { check: text('職稱', { max: 40 }), required: true },
+      sort_order: { check: sortOrder, def: 0 },
+    },
+    ignore: ['id', 'created_at', 'updated_at'],
+  },
+  specs: {
+    fields: {
+      label: { check: text('規格名稱', { max: 40 }), required: true },
+      value: { check: text('規格內容', { max: 120 }), required: true },
+      sort_order: { check: sortOrder, def: 0 },
+    },
+    ignore: ['id', 'created_at', 'updated_at'],
+  },
 };
 
 /** 驗證 body。partial=true（PATCH）只檢查有給的欄位。回傳 { ok, value:{col:val} } 或 { ok:false, fields }。 */
@@ -152,8 +184,11 @@ export function validateSettings(obj) {
     // eslint-disable-next-line no-control-regex
     if (/[\u0000-\u001f\u007f]/.test(v)) { fields[k] = '不可包含控制字元'; continue; }
     v = v.trim();
-    if (v.length > 200) { fields[k] = '不可超過 200 字'; continue; }
+    const max = spec.max || 200;
+    if (v.length > max) { fields[k] = `不可超過 ${max} 字`; continue; }
     if (v && spec.url && !isHttpUrl(v)) { fields[k] = '須為 http:// 或 https:// 開頭的網址'; continue; }
+    if (v && spec.https && !(/^https:\/\//i.test(v) && isHttpUrl(v))) { fields[k] = '須為 https:// 開頭的網址'; continue; }
+    if (v && spec.flag && v !== '0' && v !== '1') { fields[k] = '只能是 1（公開）或 0（不公開）'; continue; }
     value[k] = v;
   }
   if (!Object.keys(fields).length && !Object.keys(value).length) fields.settings = '沒有要更新的項目';

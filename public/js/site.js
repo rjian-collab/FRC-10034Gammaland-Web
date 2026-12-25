@@ -120,6 +120,8 @@
     if (isNaN(end)) return;
     var dur = 1100, t0 = null;
     function step(t) {
+      end = parseInt(n.getAttribute('data-count'), 10); suf = n.getAttribute('data-suffix') || ''; // 動畫中後台數字才抵達時，改用最新的值
+      if (isNaN(end)) return;
       if (t0 === null) t0 = t;
       var p = Math.min((t - t0) / dur, 1), e = 1 - Math.pow(1 - p, 3);
       n.textContent = Math.round(end * e) + (p === 1 ? suf : '');
@@ -232,7 +234,7 @@
     var say = function (t) { ok.textContent = t; window.clearTimeout(timer); timer = window.setTimeout(function () { ok.textContent = ''; }, 2000); };
     copyBtn.addEventListener('click', function () {
       var src = doc.getElementById(copyBtn.getAttribute('data-target')), txt = src ? src.textContent.trim() : '';
-      if (!txt || txt.indexOf('待確認') !== -1) { say('帳號還沒有提供，暫時不能複製'); return; }
+      if (!txt || txt.indexOf('待確認') !== -1 || txt.indexOf('先聯絡') !== -1) { say('帳號還沒有提供，暫時不能複製'); return; }
       var done = function () { say('已複製 ✓'); };
       var fallback = function () {
         var t = el('textarea'); t.value = txt; t.style.position = 'fixed'; t.style.opacity = '0'; doc.body.appendChild(t); t.select();

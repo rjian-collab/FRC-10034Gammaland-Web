@@ -1,0 +1,52 @@
+/* 文章管理頁（疊在 admin.css、content.css 之上） */
+.art-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.art-top .grow { flex: 1 1 auto; margin: 0; }
+.item .thumb { width: 72px; height: 48px; object-fit: cover; }
+.tag.pub { background: #bfe8d0; color: #0c1d28; }
+.ed { display: grid; gap: 12px; }
+.ed .row2 { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+.ed .cover-box { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.ed .cover-box .preview { max-height: 120px; }
+.ed .cover-box input[type=file], .ed .hidden-file { position: fixed; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.ed-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ed-bar .grow { flex: 1 1 auto; }
+.ed-tabs { display: none; gap: 6px; }
+.ed-tabs button[aria-selected=true] { background: var(--navy); color: #fff; border-color: var(--navy); }
+.split { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; align-items: start; }
+.split textarea { width: 100%; min-height: 520px; height: 70vh; resize: vertical; font: .95rem/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans TC", monospace; tab-size: 4; }
+.split .pv { min-width: 0; min-height: 520px; max-height: 70vh; overflow: auto; border: 1px solid #9db3c2; border-radius: 12px; padding: 12px 16px; background: rgba(255,255,255,.7); }
+.split .pv:empty::before { content: "（這裡會即時顯示預覽）"; color: #3b5568; }
+.count { font-size: .82rem; color: #3b5568; }
+.count.over { color: var(--bad); font-weight: 700; }
+/* 預覽排版（簡化版的前台文章樣式） */
+.md { overflow-wrap: anywhere; line-height: 1.8; }
+.md > :first-child { margin-top: 0; }
+.md h2 { font-size: 1.4rem; margin: 1.6em 0 .5em; } .md h3 { font-size: 1.2rem; margin: 1.4em 0 .4em; } .md h4 { font-size: 1.05rem; margin: 1.2em 0 .3em; }
+.md p, .md ul, .md ol, .md blockquote, .md pre { margin: .8em 0; }
+.md img { max-width: 100%; height: auto; border-radius: 10px; display: block; margin: .8em 0; }
+.md pre { overflow-x: auto; padding: 12px; border-radius: 10px; background: rgba(12,29,40,.08); }
+.md code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .9em; background: rgba(12,29,40,.08); padding: 0 .3em; border-radius: 4px; }
+.md pre code { background: none; padding: 0; }
+.md blockquote { border-left: 4px solid var(--slate); padding: .1em 1em; margin-left: 0; color: #3b5568; }
+.md hr { border: 0; border-top: 1px solid rgba(12,29,40,.2); margin: 1.6em 0; }
+.md a { color: #1b5c86; }
+.help summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+.help pre { white-space: pre-wrap; background: rgba(12,29,40,.06); padding: 10px; border-radius: 10px; font-size: .85rem; overflow-x: auto; }
+@media (max-width: 899px) {
+  .ed-tabs { display: flex; }
+  .split { grid-template-columns: 1fr; }
+  .split[data-show=edit] .pv { display: none; }
+  .split[data-show=preview] textarea { display: none; }
+  .split textarea, .split .pv { min-height: 360px; height: 60vh; }
+}
+@media (max-width: 720px) { .ed .row2 { grid-template-columns: 1fr; } .ed-bar > button, .ed-bar > a { flex: 1 1 auto; justify-content: center; } }
+@media (prefers-color-scheme: dark) {
+  .tag.pub { background: #2f7a55; color: #fff; }
+  .ed-tabs button[aria-selected=true] { background: var(--sky); color: var(--navy); border-color: var(--sky); }
+  .split .pv { background: rgba(10,23,32,.6); border-color: #4b6577; }
+  .split .pv:empty::before, .count { color: #b5c9d6; }
+  .md pre, .md code { background: rgba(255,255,255,.1); }
+  .md blockquote { color: #b5c9d6; } .md a { color: #8fc9ea; }
+  .md hr { border-top-color: rgba(255,255,255,.25); }
+  .help pre { background: rgba(255,255,255,.08); }
+}
